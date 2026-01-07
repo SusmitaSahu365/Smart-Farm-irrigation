@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Farm Assistant</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+  .page { display: none; }
+  .page.active { display: block; }
+</style>
+</head>
+
+<body class="bg-gray-100 font-sans min-h-screen">
+
+<!-- ================= NAVBAR ================= -->
+<nav class="bg-gradient-to-r from-green-900 via-green-800 to-green-900 text-white px-6 py-4 shadow-lg">
+  <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+    <div>
+      <h1 class="text-2xl font-bold">🌱 Smart Farm Assistant</h1>
+      <p class="text-sm text-green-200">AI-powered decision support for sustainable farming</p>
+    </div>
+
+    <div class="flex gap-2 flex-wrap items-center">
+      <button onclick="showPage('overview')" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20">Overview</button>
+      <button onclick="showPage('inputs')" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20">Inputs</button>
+      <button onclick="showPage('ai')" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20">AI Insights</button>
+      <button onclick="showPage('impact')" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20">Impact</button>
+      <button onclick="location.reload()" class="text-sm text-green-200 underline ml-2">Reset Demo</button>
+    </div>
+  </div>
+</nav>
+
+<main class="p-6">
+
+<!-- ================= OVERVIEW ================= -->
+<div id="overview" class="page active">
+  <h2 class="text-3xl font-bold text-green-900 mb-6">Farm Overview</h2>
+
+  <div class="grid md:grid-cols-3 gap-6 mb-6">
+    <div class="bg-white p-6 rounded-xl shadow text-center">
+      <p class="text-sm text-gray-500">Farm Area</p>
+      <p class="text-3xl font-bold text-green-700">50 Acres</p>
+    </div>
+    <div class="bg-white p-6 rounded-xl shadow text-center">
+      <p class="text-sm text-gray-500">Current Crop</p>
+      <p class="text-3xl font-bold text-yellow-600">Wheat</p>
+    </div>
+    <div class="bg-white p-6 rounded-xl shadow text-center">
+      <p class="text-sm text-gray-500">Avg Soil Moisture</p>
+      <p class="text-3xl font-bold text-blue-600">38%</p>
+    </div>
+  </div>
+
+  <div class="bg-white p-6 rounded-xl shadow max-w-3xl">
+    <canvas id="overviewChart"></canvas>
+  </div>
+</div>
+
+<!-- ================= INPUTS ================= -->
+<div id="inputs" class="page">
+  <h2 class="text-3xl font-bold text-green-900 mb-6">Soil & Weather Inputs</h2>
+
+  <div class="bg-white p-6 rounded-xl shadow max-w-xl space-y-6">
+    <div>
+      <label class="font-semibold">Soil Moisture: <span id="soilVal">38</span>%</label>
+      <input type="range" min="0" max="100" value="38" class="w-full" oninput="soilVal.innerText=this.value">
+    </div>
+
+    <div>
+      <label class="font-semibold">Temperature: <span id="tempVal">25</span>°C</label>
+      <input type="range" min="0" max="50" value="25" class="w-full" oninput="tempVal.innerText=this.value">
+    </div>
+
+    <div>
+      <label class="font-semibold">Rainfall: <span id="rainVal">5</span> mm</label>
+      <input type="range" min="0" max="50" value="5" class="w-full" oninput="rainVal.innerText=this.value">
+    </div>
+
+    <div>
+      <label class="font-semibold">Crop Type</label>
+      <select id="cropType" class="w-full p-2 border rounded">
+        <option>Wheat</option>
+        <option>Rice</option>
+        <option>Maize</option>
+      </select>
+    </div>
+
+    <button onclick="generateAI()" class="bg-green-700 text-white px-6 py-2 rounded-lg hover:bg-green-800 w-full">
+      Generate AI Recommendation
+    </button>
+  </div>
+</div>
+
+<!-- ================= AI INSIGHTS ================= -->
+<div id="reportContent" class="space-y-6">
+<div id="ai" class="page">
+
+  <!-- REPORT HEADER -->
+  <div class="text-center mb-6">
+    <h1 class="text-2xl font-bold text-green-700">AI Smart Farming Assistant</h1>
+    <p class="text-sm text-gray-600">PS-4 | Precision Agriculture Optimization</p>
+    <p class="text-xs text-gray-500 mt-1">
+      Generated on: <span id="reportDate"></span>
+    </p>
+  </div>
+
+  <!-- LOADING -->
+  <div id="loadingAI" class="text-center py-6 hidden">
+    <div class="animate-pulse text-green-600 font-semibold">
+      AI analyzing soil & climate data…
+    </div>
+  </div>
+
+  <h2 class="text-3xl font-bold text-green-900 mb-6">AI Insights</h2>
+
+  <div class="bg-white p-6 rounded-xl shadow mb-6 border-l-8 border-green-700">
+    <h3 class="text-xl font-bold mb-2">🧠 AI Decision Summary</h3>
+    <p class="text-gray-700">
+      The AI analyzed soil moisture, temperature, rainfall, and crop type to generate optimized irrigation and fertilizer recommendations.
+    </p>
+
+    <!-- CONFIDENCE BAR -->
+    <div class="mt-4">
+      <p class="text-sm text-gray-600 mb-1">Recommendation Confidence</p>
+      <div class="w-full bg-gray-200 rounded-full h-2">
+        <div class="bg-green-600 h-2 rounded-full" style="width:87%"></div>
+      </div>
+      <p class="text-xs text-gray-500 mt-1">High confidence due to stable conditions</p>
+    </div>
+  </div>
+
+  <!-- ALERT -->
+  <div class="p-4 bg-red-50 text-red-700 rounded-lg text-sm">
+    ⚠ Low soil moisture detected — immediate irrigation recommended.
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-6 mb-6">
+    <div class="bg-blue-50 p-6 rounded-xl shadow">
+      <h4 class="font-bold text-lg mb-1">💧 Irrigation Plan</h4>
+      <p class="text-3xl font-bold text-blue-700" id="irrigationText">20 mm</p>
+      <p class="text-sm text-gray-600">Low soil moisture detected</p>
+    </div>
+
+    <div class="bg-green-50 p-6 rounded-xl shadow">
+      <h4 class="font-bold text-lg mb-1">🌱 Fertilizer Strategy</h4>
+      <p class="text-xl font-semibold text-green-700" id="fertilizerText">Nitrogen-rich</p>
+      <p class="text-sm text-gray-600">Optimized for crop growth stage</p>
+    </div>
+  </div>
+
+  <!-- EXPLAINABLE AI -->
+  <div class="bg-white p-6 rounded-xl shadow space-y-3">
+    <h3 class="text-xl font-bold mb-2">Explainable AI Logic</h3>
+    <p>① Soil Moisture below optimal → irrigation required</p>
+    <p>② Temperature within ideal range → no heat stress</p>
+    <p>③ Low rainfall → natural irrigation insufficient</p>
+    <div class="p-4 bg-green-50 rounded-lg font-semibold text-green-800">
+      Final Decision: Controlled irrigation to prevent yield loss
+    </div>
+  </div>
+
+  <button onclick="downloadReport()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-green-600 to-emerald-500 text-white font-semibold hover:scale-105 transition">
+    ⬇ Download AI Report
+  </button>
+</div>
+</div>
+
+<!-- ================= IMPACT ================= -->
+<div id="impact" class="page">
+  <h2 class="text-3xl font-bold text-green-900 mb-6">Impact Analysis</h2>
+
+  <div class="grid md:grid-cols-3 gap-6 mb-6">
+    <div class="bg-white p-6 rounded-xl shadow text-center">
+      <p class="text-3xl font-bold text-green-700">+15%</p>
+      <p class="text-gray-600">Yield Improvement</p>
+    </div>
+    <div class="bg-white p-6 rounded-xl shadow text-center">
+      <p class="text-3xl font-bold text-blue-700">−20%</p>
+      <p class="text-gray-600">Water Usage</p>
+    </div>
+    <div class="bg-white p-6 rounded-xl shadow text-center">
+      <p class="text-3xl font-bold text-yellow-700">+10%</p>
+      <p class="text-gray-600">Fertilizer Efficiency</p>
+    </div>
+  </div>
+
+  <div class="bg-white p-4 rounded-xl shadow max-w-md">
+    <canvas id="impactChart" class="max-h-[260px]"></canvas>
+  </div>
+</div>
+
+</main>
+
+<script>
+document.getElementById("reportDate").innerText = new Date().toLocaleString();
+
+async function downloadReport() {
+  const report = document.getElementById("reportContent");
+  const canvas = await html2canvas(report, { scale: 2, useCORS: true });
+  const imgData = canvas.toDataURL("image/png");
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF("p", "mm", "a4");
+  const pdfWidth = 210;
+  const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+  pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+  pdf.save("AI_Farm_Recommendation_Report.pdf");
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function generateAI(){
+  showPage('ai');
+  document.getElementById("loadingAI").classList.remove("hidden");
+  setTimeout(()=>{
+    document.getElementById("loadingAI").classList.add("hidden");
+  },1500);
+}
+
+new Chart(document.getElementById("overviewChart"),{
+  type:'bar',
+  data:{
+    labels:['Soil Moisture','Temperature','Rainfall'],
+    datasets:[{data:[38,25,5],backgroundColor:['#2ecc71','#3498db','#f39c12']}]
+  },
+  options:{plugins:{legend:{display:false}}}
+});
+
+new Chart(document.getElementById("impactChart"),{
+  type:'doughnut',
+  data:{
+    labels:['Yield','Water','Fertilizer'],
+    datasets:[{data:[15,20,10],backgroundColor:['#27ae60','#2980b9','#f1c40f']}]
+  }
+});
+</script>
+
+</body>
+</html>
